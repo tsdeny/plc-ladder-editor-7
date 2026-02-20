@@ -1,0 +1,25 @@
+═══════════════════════════════════════════════════════════
+  ICON HAZIRLA
+═══════════════════════════════════════════════════════════
+
+icons/ klasörüne bu dosyaları ekle:
+
+1. icon-192.png (192x192 piksel)
+2. icon-512.png (512x512 piksel)
+
+NASIL YAPILIR:
+
+1. https://realfavicongenerator.net/ git
+2. 512x512 PNG yükle
+3. İndir
+4. icons/ klasörüne kopyala
+
+VEYA
+
+https://www.canva.com/ kullan:
+- 512x512 tasarım
+- Mavi arka plan (#1976d2)
+- "PLC" yazısı
+- PNG indir
+
+═══════════════════════════════════════════════════════════

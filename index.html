@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<!--
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  PLC LADDER EDITOR PRO - FINAL VERSION                                       ║
+║  Copyright (c) 2025 - All Rights Reserved                                    ║
+║  PROPRIETARY AND CONFIDENTIAL                                                ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+-->
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1976d2">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>PLC Ladder Editor Pro</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #2b2b2b; color: #fff; }
+        
+        .header { background: #1976d2; padding: 1rem; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 1.2rem; }
+        .header-subtitle { font-size: 0.85rem; opacity: 0.9; }
+        .run-btn { padding: 0.8rem 1.5rem; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 1rem; }
+        .run-btn.play { background: #4caf50; color: white; }
+        .run-btn.stop { background: #f44336; color: white; }
+        
+        .tabs { background: #1e1e1e; display: flex; border-bottom: 1px solid #3f3f3f; overflow-x: auto; }
+        .tab { padding: 1rem 1.5rem; background: none; border: none; color: #aaa; cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; font-size: 0.9rem; font-weight: 500; }
+        .tab.active { color: #fff; border-bottom-color: #1976d2; background: #2b2b2b; }
+        .tab:hover { background: #2d2d2d; color: #fff; }
+        
+        .content { padding: 1.5rem; overflow-y: auto; height: calc(100vh - 130px); }
+        
+        .network-card { background: #fff; border-radius: 8px; margin-bottom: 1.5rem; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+        .network-header { background: #e8e8e8; padding: 0.8rem 1rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #d0d0d0; }
+        .network-title { font-weight: 600; color: #333; font-size: 0.95rem; }
+        .action-btn { padding: 0.4rem 0.8rem; border: 1px solid #999; background: white; border-radius: 4px; cursor: pointer; color: #333; font-size: 0.85rem; font-weight: 500; }
+        .action-btn:hover { background: #f5f5f5; }
+        .action-btn.danger { color: #f44336; border-color: #f44336; }
+        .action-btn.primary { color: #1976d2; border-color: #1976d2; }
+        
+        .ladder-canvas { background: white; padding: 2rem; min-height: 150px; }
+        .v-line { width: 4px; background: #1976d2; }
+        .h-line { height: 4px; background: #1976d2; width: 30px; }
+        .h-line-flex { height: 4px; background: #1976d2; flex: 1; min-width: 20px; }
+        .v-line-short { width: 4px; background: #1976d2; height: 20px; }
+        
+        .ladder-elem { border: 3px solid #1976d2; background: white; min-width: 90px; height: 70px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; margin: 0 5px; position: relative; user-select: none; }
+        .ladder-elem:hover { background: #f0f7ff; box-shadow: 0 0 8px rgba(25, 118, 210, 0.3); }
+        .ladder-elem.active { background: #c8e6c9; border-color: #4caf50; }
+        
+        /* Timer 4-pin özel stil */
+        .ladder-elem.timer { min-width: 110px; min-height: 90px; }
+        .timer-pin { position: absolute; width: 8px; height: 8px; background: #1976d2; border-radius: 50%; }
+        .timer-pin.top-left { top: -4px; left: 25%; }
+        .timer-pin.top-right { top: -4px; right: 25%; }
+        .timer-pin.bottom-left { bottom: -4px; left: 25%; }
+        .timer-pin.bottom-right { bottom: -4px; right: 25%; }
+        .pin-label { position: absolute; font-size: 0.6rem; color: #666; font-weight: bold; }
+        .pin-label.top-left { top: -18px; left: 20%; }
+        .pin-label.top-right { top: -18px; right: 20%; }
+        .pin-label.bottom-left { bottom: -18px; left: 18%; }
+        .pin-label.bottom-right { bottom: -18px; right: 15%; }
+        
+        .elem-symbol { font-size: 1.3rem; font-weight: bold; color: #1976d2; }
+        .elem-address { font-size: 0.75rem; color: #666; margin-top: 0.3rem; font-weight: 600; }
+        .elem-info { font-size: 0.65rem; color: #ff9800; font-weight: bold; margin-top: 0.2rem; }
+        
+        .empty-branch { flex: 1; border: 2px dashed #ccc; border-radius: 4px; padding: 1rem; text-align: center; color: #999; font-size: 0.85rem; background: #fafafa; }
+        
+        .delete-branch-btn { position: absolute; right: -12px; top: 50%; transform: translateY(-50%); background: #f44336; color: white; border: none; width: 24px; height: 24px; border-radius: 50%; cursor: pointer; font-size: 1rem; line-height: 1; z-index: 10; }
+        .delete-branch-btn:hover { background: #d32f2f; }
+        
+        .btn-large { flex: 1; padding: 1rem; border: none; border-radius: 6px; font-weight: bold; font-size: 1rem; cursor: pointer; }
+        .btn-primary { background: #1976d2; color: white; }
+        .btn-secondary { background: #757575; color: white; }
+        .btn-success { background: #4caf50; color: white; }
+        
+        .category-menu { background: #3a3a3a; border-radius: 6px; margin-bottom: 1rem; overflow: hidden; }
+        .category-header { background: #1976d2; padding: 0.9rem 1rem; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+        .category-header:hover { background: #1565c0; }
+        .category-content { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
+        .category-content.open { max-height: 3000px; }
+        .elem-item { padding: 0.8rem 1rem; background: #2b2b2b; border-bottom: 1px solid #444; cursor: pointer; display: flex; gap: 1rem; align-items: center; }
+        .elem-item:hover { background: #333; }
+        .elem-icon { font-size: 1.5rem; min-width: 50px; text-align: center; }
+        .elem-info-box { flex: 1; }
+        .elem-name { font-weight: 600; margin-bottom: 0.2rem; }
+        .elem-desc { font-size: 0.8rem; color: #aaa; }
+        
+        .io-form { background: #3a3a3a; padding: 1.5rem; border-radius: 6px; margin-bottom: 1.5rem; }
+        .form-group { margin-bottom: 1rem; }
+        .form-label { display: block; margin-bottom: 0.5rem; font-weight: 600; font-size: 0.9rem; }
+        .form-input, .form-select { width: 100%; padding: 0.7rem; border: 1px solid #555; border-radius: 4px; background: #2b2b2b; color: white; font-size: 1rem; }
+        
+        .io-list { display: flex; flex-direction: column; gap: 0.8rem; }
+        .io-item { background: #3a3a3a; padding: 1rem; border-radius: 6px; display: flex; align-items: center; gap: 1rem; border-left: 4px solid; }
+        .io-item.input { border-left-color: #2196f3; }
+        .io-item.output { border-left-color: #f44336; }
+        .io-item.memory { border-left-color: #ff9800; }
+        .io-icon { font-size: 1.5rem; }
+        .io-indicator { width: 14px; height: 14px; border-radius: 50%; background: #666; }
+        .io-indicator.on { background: #4caf50; box-shadow: 0 0 10px #4caf50; }
+        .io-details { flex: 1; }
+        .io-address { font-weight: 600; font-size: 1rem; }
+        .io-name { font-size: 0.85rem; color: #aaa; }
+        
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+        .modal-content { background: #2b2b2b; border-radius: 8px; padding: 2rem; width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto; }
+        .modal-title { font-size: 1.3rem; margin-bottom: 1.5rem; color: #1976d2; }
+        
+        .control-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.8rem; margin-bottom: 1.5rem; }
+        .control-btn { padding: 1.2rem; border: 2px solid #555; border-radius: 6px; background: #3a3a3a; color: white; cursor: pointer; font-weight: 600; transition: all 0.2s; }
+        .control-btn.active { background: #4caf50; border-color: #4caf50; }
+        .control-btn:hover { border-color: #1976d2; }
+        
+        .info-box { background: #fff3cd; color: #856404; padding: 1rem; border-radius: 6px; margin-bottom: 1.5rem; border-left: 4px solid #ffc107; }
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+    
+    <script>
+        // ═══════════════════════════════════════════════════════════════════
+        // PLC ELEMENTS DEFINITION
+        // ═══════════════════════════════════════════════════════════════════
+        const ELEMENTS = {
+            'Bit Logic': {
+                icon: '🔌',
+                items: [
+                    { type: 'contact-no', symbol: '| |', name: 'NO Contact', desc: 'Normalde Açık Kontak', address: 'I0.0' },
+                    { type: 'contact-nc', symbol: '|/|', name: 'NC Contact', desc: 'Normalde Kapalı Kontak', address: 'I0.1' },
+                    { type: 'coil', symbol: '( )', name: 'Output Coil', desc: 'Çıkış Bobini', address: 'Q0.0' },
+                    { type: 'coil-inv', symbol: '(/)', name: 'Inverted Coil', desc: 'Ters Bobin', address: 'Q0.0' },
+                    { type: 'set', symbol: '(S)', name: 'Set', desc: 'Bit Set Et', address: 'Q0.0' },
+                    { type: 'reset', symbol: '(R)', name: 'Reset', desc: 'Bit Sıfırla', address: 'Q0.0' }
+                ]
+            },
+            'Timers': {
+                icon: '⏱️',
+                items: [
+                    { type: 'ton', symbol: 'TON', name: 'On Delay', desc: 'Açmada Gecikme (Siemens %DB)', params: { PT: 3000, T: '%DB1.DBX0.0' } },
+                    { type: 'tof', symbol: 'TOF', name: 'Off Delay', desc: 'Kapamada Gecikme (Siemens %DB)', params: { PT: 3000, T: '%DB1.DBX0.1' } },
+                    { type: 'tp', symbol: 'TP', name: 'Pulse Timer', desc: 'Darbe Zamanlayıcı (Siemens %DB)', params: { PT: 1000, T: '%DB1.DBX0.2' } }
+                ]
+            },
+            'Counters': {
+                icon: '🔢',
+                items: [
+                    { type: 'ctu', symbol: 'CTU', name: 'Count Up', desc: 'Yukarı Sayıcı (Siemens %DB)', params: { PV: 10, C: '%DB2.DBX0.0' } },
+                    { type: 'ctd', symbol: 'CTD', name: 'Count Down', desc: 'Aşağı Sayıcı (Siemens %DB)', params: { PV: 10, C: '%DB2.DBX0.1' } }
+                ]
+            },
+            'Compare': {
+                icon: '⚖️',
+                items: [
+                    { type: 'cmp-eq', symbol: '==', name: 'Equal', desc: 'Eşit mi?', params: { IN1: 0, IN2: 0 } },
+                    { type: 'cmp-gt', symbol: '>', name: 'Greater', desc: 'Büyük mü?', params: { IN1: 0, IN2: 0 } },
+                    { type: 'cmp-lt', symbol: '<', name: 'Less', desc: 'Küçük mü?', params: { IN1: 0, IN2: 0 } }
+                ]
+            },
+            'Math': {
+                icon: '➗',
+                items: [
+                    { type: 'add', symbol: 'ADD', name: 'Add', desc: 'Topla', params: { IN1: 0, IN2: 0, OUT: 'MD0' } },
+                    { type: 'sub', symbol: 'SUB', name: 'Subtract', desc: 'Çıkar', params: { IN1: 0, IN2: 0, OUT: 'MD0' } },
+                    { type: 'mul', symbol: 'MUL', name: 'Multiply', desc: 'Çarp', params: { IN1: 0, IN2: 0, OUT: 'MD0' } }
+                ]
+            },
+            'Scaling': {
+                icon: '📊',
+                items: [
+                    { type: 'norm_x', symbol: 'NORM_X', name: 'Normalize', desc: 'Değer Normalize Et (0.0-1.0)', params: { VALUE: 0, MIN: 0, MAX: 27648, OUT: 'MD10' } },
+                    { type: 'scale_x', symbol: 'SCALE_X', name: 'Scale', desc: 'Değer Ölçeklendir', params: { VALUE: 0, MIN: 0, MAX: 100, OUT: 'MD20' } }
+                ]
+            }
+        };
+
+        // ═══════════════════════════════════════════════════════════════════
+        // STATE MANAGEMENT
+        // ═══════════════════════════════════════════════════════════════════
+        let state = {
+            tab: 'editor',
+            running: false,
+            openCats: ['Bit Logic'],
+            inputs: [],
+            outputs: [],
+            memory: [],
+            timers: {},      // { '%DB1.DBX0.0': { ET: 0, Q: false, lastEdge: false, startTime: null } }
+            counters: {},    // { '%DB2.DBX0.0': { CV: 0, Q: false, lastCU: false, lastCD: false } }
+            networks: [
+                { 
+                    id: 1,
+                    branches: [  // Network bazlı paralel dallar
+                        {
+                            id: 1,
+                            elements: []  // Her eleman { type, address, parallels: [] }
+                        }
+                    ]
+                }
+            ],
+            editModal: null,
+            elementMenu: null,
+            pendingParallel: null,  // Eleman bazlı paralel için
+            pendingBranch: null     // Network bazlı paralel için
+        };
+
+        let simInterval = null;
+        let lastStateHash = '';
+
+        // ═══════════════════════════════════════════════════════════════════
+        // MAIN RENDER
+        // ═══════════════════════════════════════════════════════════════════
+        function render() {
+            document.getElementById('app').innerHTML = `
+                <div class="header">
+                    <div>
+                        <h1>S7-1200 Ladder Editor Pro</h1>
+                        <div class="header-subtitle">Professional PLC Programming</div>
+                    </div>
+                    <button class="run-btn ${state.running ? 'stop' : 'play'}" onclick="toggleRun()">
+                        ${state.running ? '⏸ DURDUR' : '▶ BAŞLAT'}
+                    </button>
+                </div>
+                
+                <div class="tabs">
+                    <button class="tab ${state.tab === 'editor' ? 'active' : ''}" onclick="setTab('editor')">📝 Editör</button>
+                    <button class="tab ${state.tab === 'elements' ? 'active' : ''}" onclick="setTab('elements')">🧩 Elemanlar</button>
+                    <button class="tab ${state.tab === 'io' ? 'active' : ''}" onclick="setTab('io')">🔌 I/O</button>
+                    <button class="tab ${state.tab === 'simulate' ? 'active' : ''}" onclick="setTab('simulate')">⚡ Simülasyon</button>
+                </div>
+                
+                <div class="content">
+                    ${state.tab === 'editor' ? renderEditor() : ''}
+                    ${state.tab === 'elements' ? renderElements() : ''}
+                    ${state.tab === 'io' ? renderIO() : ''}
+                    ${state.tab === 'simulate' ? renderSimulate() : ''}
+                </div>
+                
+                ${state.editModal ? renderEditModal() : ''}
+            `;
+        }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // EDITOR TAB
+        // ═══════════════════════════════════════════════════════════════════
+        function renderEditor() {
+            return state.networks.map((net, idx) => `
+                <div class="network-card">
+                    <div class="network-header">
+                        <div class="network-title">Network ${idx + 1} (${net.branches.length} dal)</div>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <button class="action-btn primary" onclick="addNetworkBranch(${net.id})">➕ Paralel Dal</button>
+                            <button class="action-btn danger" onclick="deleteNetwork(${net.id})">🗑️ Sil</button>
+                        </div>
+                    </div>
+                    <div class="ladder-canvas">
+                        ${renderNetwork(net)}
+                    </div>
+                </div>
+            `).join('') + `
+                <div style="display:flex; gap:1rem;">
+                    <button class="btn-large btn-primary" onclick="addNetwork()">+ Yeni Network</button>
+                    <button class="btn-large btn-secondary" onclick="saveProgram()">💾 Kaydet</button>
+                    <button class="btn-large btn-success" onclick="uploadPLC()">📤 PLC'ye Yükle</button>
+                </div>
+            `;
+        }
+
+        function renderNetwork(net) {
+            const allBranchesEmpty = net.branches.every(b => b.elements.length === 0);
+            
+            if (allBranchesEmpty) {
+                return `
+                    <div style="display: flex; align-items: center;">
+                        <div class="v-line" style="height: 80px;"></div>
+                        <div class="empty-branch" style="margin: 0 1rem;">
+                            Boş network - "Elemanlar" sekmesinden eleman ekleyin veya "➕ Paralel Dal" ile yeni dal ekleyin
+                        </div>
+                        <div class="v-line" style="height: 80px;"></div>
+                    </div>
+                `;
+            }
+
+            const height = calculateNetworkHeight(net);
+            
+            return `
+                <div style="display: flex; align-items: flex-start;">
+                    <div class="v-line" style="height: ${height}px;"></div>
+                    <div style="flex: 1;">
+                        ${net.branches.map((branch, branchIdx) => renderBranch(net, branch, branchIdx)).join('')}
+                    </div>
+                    <div class="v-line" style="height: ${height}px;"></div>
+                </div>
+            `;
+        }
+        
+        function renderBranch(net, branch, branchIdx) {
+            const isEmpty = branch.elements.length === 0;
+            
+            return `
+                <div style="display: flex; align-items: flex-start; position: relative; margin-bottom: ${branchIdx < net.branches.length - 1 ? '10px' : '0'};">
+                    <div style="flex: 1; display: flex; align-items: center; flex-wrap: wrap;">
+                        <div class="h-line"></div>
+                        ${isEmpty ? 
+                            `<div class="empty-branch" style="margin: 0 1rem; flex: 1;">Dal ${branchIdx + 1} - Eleman ekle</div>` :
+                            branch.elements.map((el, idx) => renderElementWithParallels(net, branch, el, idx, branchIdx)).join('')
+                        }
+                        <div class="h-line"></div>
+                    </div>
+                    ${branchIdx > 0 ? `
+                        <button class="delete-branch-btn" onclick="deleteNetworkBranch(${net.id}, ${branchIdx})" style="right: -35px; top: 50%;">✕</button>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function calculateNetworkHeight(net) {
+            let totalHeight = 0;
+            
+            net.branches.forEach((branch, idx) => {
+                let branchHeight = 80;
+                
+                // Eleman bazlı paralel dalları hesapla
+                let maxParallels = 0;
+                branch.elements.forEach(el => {
+                    if (el.parallels && el.parallels.length > maxParallels) {
+                        maxParallels = el.parallels.length;
+                    }
+                });
+                
+                branchHeight += maxParallels * 90;
+                totalHeight += branchHeight;
+                
+                if (idx < net.branches.length - 1) {
+                    totalHeight += 10;
+                }
+            });
+            
+            return Math.max(80, totalHeight);
+        }
+
+        function renderElementWithParallels(net, branch, element, elemIdx, branchIdx) {
+            const hasParallels = element.parallels && element.parallels.length > 0;
+            const elActive = evalElement(element) && state.running;
+            
+            let html = `
+                <div style="display: inline-flex; flex-direction: column; align-items: center; position: relative;">
+            `;
+
+            // Ana eleman
+            html += renderSingleElement(net, branch, element, elemIdx, branchIdx, -1, elActive);
+
+            // Paralel dallar (varsa) - Eleman bazlı
+            if (hasParallels) {
+                html += `<div class="v-line-short"></div>`;
+                
+                element.parallels.forEach((parallel, pIdx) => {
+                    const pActive = evalElement(parallel) && state.running;
+                    html += renderSingleElement(net, branch, parallel, elemIdx, branchIdx, pIdx, pActive);
+                    if (pIdx < element.parallels.length - 1) {
+                        html += `<div class="v-line-short"></div>`;
+                    }
+                });
+            }
+
+            html += `</div>`;
+            
+            // Elemanlar arası bağlantı
+            if (elemIdx < branch.elements.length - 1) {
+                html += '<div class="h-line-flex"></div>';
+            }
+
+            return html;
+        }
+
+        function renderSingleElement(net, branch, element, elemIdx, branchIdx, parallelIdx, isActive) {
+            const menuOpen = state.elementMenu && 
+                            state.elementMenu.netId === net.id &&
+                            state.elementMenu.branchIdx === branchIdx &&
+                            state.elementMenu.elemIdx === elemIdx &&
+                            state.elementMenu.parallelIdx === parallelIdx;
+            
+            // Timer/Counter bilgilerini al
+            let extraInfo = '';
+            if (element.type === 'ton' || element.type === 'tof' || element.type === 'tp') {
+                const timerName = element.params?.T;
+                const timer = state.timers[timerName];
+                if (timer && state.running) {
+                    extraInfo = `ET:${Math.floor(timer.ET)}ms`;
+                }
+            } else if (element.type === 'ctu' || element.type === 'ctd') {
+                const counterName = element.params?.C;
+                const counter = state.counters[counterName];
+                if (counter && state.running) {
+                    extraInfo = `CV:${counter.CV}`;
+                }
+            }
+            
+            // Timer için 4-pin görsel
+            const isTimer = element.type === 'ton' || element.type === 'tof' || element.type === 'tp';
+            const timerPins = isTimer ? `
+                <div class="timer-pin top-left"></div>
+                <div class="timer-pin top-right"></div>
+                <div class="timer-pin bottom-left"></div>
+                <div class="timer-pin bottom-right"></div>
+                <div class="pin-label top-left">IN</div>
+                <div class="pin-label top-right">→</div>
+                <div class="pin-label bottom-left">ET</div>
+                <div class="pin-label bottom-right">Q</div>
+            ` : '';
+
+            return `
+                <div style="position: relative;">
+                    <div class="ladder-elem ${isActive ? 'active' : ''} ${isTimer ? 'timer' : ''}"
+                         data-net-id="${net.id}"
+                         data-branch-idx="${branchIdx}"
+                         data-elem-idx="${elemIdx}"
+                         data-parallel-idx="${parallelIdx}"
+                         onclick="handleElementClick(event, ${net.id}, ${branchIdx}, ${elemIdx}, ${parallelIdx})"
+                         ondblclick="deleteElement(${net.id}, ${branchIdx}, ${elemIdx}, ${parallelIdx})">
+                        ${timerPins}
+                        <div class="elem-symbol">${element.symbol}</div>
+                        <div class="elem-address">${element.address || element.params?.T || element.params?.C || element.name || ''}</div>
+                        ${extraInfo ? `<div class="elem-info">${extraInfo}</div>` : ''}
+                    </div>
+                    
+                    ${menuOpen ? `
+                        <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border: 3px solid #1976d2; border-radius: 8px; z-index: 10000; min-width: 280px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); padding: 0.5rem;">
+                            <div style="padding: 0.8rem; background: #1976d2; color: white; font-weight: 600; border-radius: 4px 4px 0 0; margin: -0.5rem -0.5rem 0.5rem -0.5rem;">
+                                Eleman Menüsü
+                            </div>
+                            ${parallelIdx === -1 ? `
+                                <button onclick="addParallelToElement(${net.id}, ${branchIdx}, ${elemIdx}); event.stopPropagation();" 
+                                        style="width: 100%; padding: 1.2rem; border: none; background: white; color: #1976d2; text-align: left; cursor: pointer; font-weight: 600; border-bottom: 1px solid #eee; display: flex; align-items: center; gap: 0.8rem; font-size: 1.05rem; border-radius: 4px;">
+                                    <span style="font-size: 1.4rem;">➕</span> <span>Paralel Eleman Ekle</span>
+                                </button>
+                            ` : ''}
+                            <button onclick="deleteElement(${net.id}, ${branchIdx}, ${elemIdx}, ${parallelIdx}); event.stopPropagation();" 
+                                    style="width: 100%; padding: 1.2rem; border: none; background: white; color: #f44336; text-align: left; cursor: pointer; font-weight: 600; border-bottom: 1px solid #eee; display: flex; align-items: center; gap: 0.8rem; font-size: 1.05rem; border-radius: 4px;">
+                                <span style="font-size: 1.4rem;">🗑️</span> <span>Elemanı Sil</span>
+                            </button>
+                            <button onclick="closeElementMenu(); event.stopPropagation();" 
+                                    style="width: 100%; padding: 1.2rem; border: none; background: white; color: #666; text-align: left; cursor: pointer; font-size: 1.05rem; border-radius: 4px;">
+                                <span style="font-size: 1.2rem;">✕</span> İptal
+                            </button>
+                        </div>
+                    ` : ''}
+                    
+                    ${parallelIdx > -1 ? `
+                        <button class="delete-branch-btn" onclick="deleteElement(${net.id}, ${branchIdx}, ${elemIdx}, ${parallelIdx}); event.stopPropagation();" style="font-size: 0.9rem;">✕</button>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // ELEMENTS TAB
+        // ═══════════════════════════════════════════════════════════════════
+        function renderElements() {
+            return Object.entries(ELEMENTS).map(([cat, data]) => {
+                const isOpen = state.openCats.includes(cat);
+                return `
+                    <div class="category-menu">
+                        <div class="category-header" onclick="toggleCat('${cat}')">
+                            <span>${data.icon} ${cat}</span>
+                            <span>${isOpen ? '▼' : '▶'}</span>
+                        </div>
+                        <div class="category-content ${isOpen ? 'open' : ''}">
+                            ${data.items.map(item => {
+                                const itemStr = JSON.stringify(item).replace(/"/g, '&quot;');
+                                return `
+                                    <div class="elem-item" onclick='addElem(${itemStr})'>
+                                        <div class="elem-icon">${item.symbol}</div>
+                                        <div class="elem-info-box">
+                                            <div class="elem-name">${item.name}</div>
+                                            <div class="elem-desc">${item.desc}</div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // I/O TAB
+        // ═══════════════════════════════════════════════════════════════════
+        function renderIO() {
+            return `
+                <div class="io-form">
+                    <h3 style="margin-bottom: 1rem;">➕ Yeni I/O Ekle</h3>
+                    <div class="form-group">
+                        <label class="form-label">Tip</label>
+                        <select class="form-select" id="io-type">
+                            <option value="input">🔵 Input</option>
+                            <option value="output">🔴 Output</option>
+                            <option value="memory">🟡 Memory</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">İsim</label>
+                        <input class="form-input" id="io-name" placeholder="örn: Start Button">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Adres</label>
+                        <input class="form-input" id="io-address" placeholder="örn: I0.0, Q0.0, M0.0">
+                    </div>
+                    <button class="btn-large btn-primary" onclick="addNewIO()">✅ Ekle</button>
+                </div>
+
+                <h3 style="margin-bottom: 1rem;">📋 I/O Listesi (${state.inputs.length + state.outputs.length + state.memory.length})</h3>
+                
+                <div class="io-list">
+                    ${state.inputs.map((io, i) => `
+                        <div class="io-item input">
+                            <div class="io-icon">🔵</div>
+                            <div class="io-indicator ${io.state ? 'on' : ''}"></div>
+                            <div class="io-details">
+                                <div class="io-address">${io.id}</div>
+                                <div class="io-name">${io.name}</div>
+                            </div>
+                            <button class="action-btn danger" onclick="deleteIO('input',${i})">✕</button>
+                        </div>
+                    `).join('')}
+                    
+                    ${state.outputs.map((io, i) => `
+                        <div class="io-item output">
+                            <div class="io-icon">🔴</div>
+                            <div class="io-indicator ${io.state ? 'on' : ''}"></div>
+                            <div class="io-details">
+                                <div class="io-address">${io.id}</div>
+                                <div class="io-name">${io.name}</div>
+                            </div>
+                            <button class="action-btn danger" onclick="deleteIO('output',${i})">✕</button>
+                        </div>
+                    `).join('')}
+                    
+                    ${state.memory.map((io, i) => `
+                        <div class="io-item memory">
+                            <div class="io-icon">🟡</div>
+                            <div class="io-indicator ${io.state ? 'on' : ''}"></div>
+                            <div class="io-details">
+                                <div class="io-address">${io.id}</div>
+                                <div class="io-name">${io.name}</div>
+                            </div>
+                            <button class="action-btn danger" onclick="deleteIO('memory',${i})">✕</button>
+                        </div>
+                    `).join('')}
+                    
+                    ${state.inputs.length + state.outputs.length + state.memory.length === 0 ? 
+                        '<div style="text-align:center; padding: 2rem; color: #aaa;">Henüz I/O eklenmemiş</div>' : ''}
+                </div>
+            `;
+        }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // SIMULATE TAB
+        // ═══════════════════════════════════════════════════════════════════
+        function renderSimulate() {
+            return `
+                <div class="info-box">
+                    ℹ️ Girişlere tıklayarak durumlarını değiştirin. "BAŞLAT" butonuna basarak simülasyonu çalıştırın.
+                </div>
+                
+                <h3 style="margin-bottom: 1rem;">🎮 Giriş Kontrolleri</h3>
+                <div class="control-grid">
+                    ${state.inputs.map((inp, i) => `
+                        <button class="control-btn ${inp.state ? 'active' : ''}" onclick="toggleInput(${i})">
+                            <div style="font-size: 0.8rem;">${inp.id}</div>
+                            <div>${inp.name}</div>
+                        </button>
+                    `).join('')}
+                    ${state.inputs.length === 0 ? '<div style="grid-column: 1/-1; text-align: center; color: #aaa; padding: 2rem;">Henüz giriş tanımlanmamış</div>' : ''}
+                </div>
+
+                <h3 style="margin: 2rem 0 1rem 0;">📊 Çıkış Monitörü</h3>
+                <div class="io-list">
+                    ${state.outputs.map(out => `
+                        <div class="io-item output" style="background: ${out.state ? '#1b5e20' : '#3a3a3a'};">
+                            <div class="io-icon">🔴</div>
+                            <div class="io-indicator ${out.state ? 'on' : ''}"></div>
+                            <div class="io-details">
+                                <div class="io-address">${out.id}</div>
+                                <div class="io-name">${out.name}</div>
+                            </div>
+                        </div>
+                    `).join('')}
+                    ${state.outputs.length === 0 ? '<div style="text-align:center; padding: 2rem; color: #aaa;">Henüz çıkış tanımlanmamış</div>' : ''}
+                </div>
+                
+                ${Object.keys(state.timers).length > 0 ? `
+                    <h3 style="margin: 2rem 0 1rem 0;">⏱️ Timer Monitörü</h3>
+                    <div class="io-list">
+                        ${Object.entries(state.timers).map(([name, timer]) => `
+                            <div class="io-item" style="border-left-color: #2196f3; background: ${timer.Q ? '#1b5e20' : '#3a3a3a'};">
+                                <div class="io-icon">⏱️</div>
+                                <div class="io-indicator ${timer.Q ? 'on' : ''}"></div>
+                                <div class="io-details">
+                                    <div class="io-address">${name}</div>
+                                    <div class="io-name">ET: ${Math.floor(timer.ET)} ms | Q: ${timer.Q ? 'TRUE' : 'FALSE'}</div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                ` : ''}
+                
+                ${Object.keys(state.counters).length > 0 ? `
+                    <h3 style="margin: 2rem 0 1rem 0;">🔢 Counter Monitörü</h3>
+                    <div class="io-list">
+                        ${Object.entries(state.counters).map(([name, counter]) => `
+                            <div class="io-item" style="border-left-color: #ff9800; background: ${counter.Q ? '#1b5e20' : '#3a3a3a'}; position: relative;">
+                                <div class="io-icon">🔢</div>
+                                <div class="io-indicator ${counter.Q ? 'on' : ''}"></div>
+                                <div class="io-details">
+                                    <div class="io-address">${name}</div>
+                                    <div class="io-name">CV: ${counter.CV} | Q: ${counter.Q ? 'TRUE' : 'FALSE'}</div>
+                                </div>
+                                <button class="action-btn" onclick="resetCounter('${name}')" style="margin-left: auto;">🔄 Reset</button>
+                            </div>
+                        `).join('')}
+                    </div>
+                ` : ''}
+            `;
+        }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // EDIT MODAL
+        // ═══════════════════════════════════════════════════════════════════
+        function renderEditModal() {
+            const { netId, branchIdx, elemIdx, parallelIdx } = state.editModal;
+            const net = state.networks.find(n => n.id === netId);
+            if (!net || !net.branches[branchIdx]) return '';
+            
+            const branch = net.branches[branchIdx];
+            const element = parallelIdx === -1 ? 
+                branch.elements[elemIdx] : 
+                branch.elements[elemIdx].parallels[parallelIdx];
+
+            return `
+                <div class="modal" onclick="if(event.target===this) closeModal()">
+                    <div class="modal-content">
+                        <h2 class="modal-title">Eleman Düzenle</h2>
+                        ${element.address !== undefined ? `
+                            <div class="form-group">
+                                <label class="form-label">Adres</label>
+                                <input class="form-input" id="edit-address" value="${element.address || ''}" placeholder="I0.0, Q0.0, M0.0">
+                            </div>
+                        ` : ''}
+                        ${element.params ? Object.entries(element.params).map(([k, v]) => `
+                            <div class="form-group">
+                                <label class="form-label">${k}${k === 'T' || k === 'C' ? ' (Siemens: %DB1.DBX0.0)' : ''}</label>
+                                <input class="form-input" id="edit-${k}" value="${v}" placeholder="${k === 'T' || k === 'C' ? '%DB1.DBX0.0' : ''}">
+                            </div>
+                        `).join('') : ''}
+                        <div style="display:flex; gap:1rem; margin-top:1rem;">
+                            <button class="btn-large btn-secondary" onclick="closeModal()">İptal</button>
+                            <button class="btn-large btn-primary" onclick="saveEdit()">Kaydet</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // EVENT HANDLERS
+        // ═══════════════════════════════════════════════════════════════════
+        function setTab(tab) {
+            state.tab = tab;
+            render();
+        }
+
+        function toggleRun() {
+            state.running = !state.running;
+            
+            if (state.running) {
+                lastStateHash = getStateHash();
+                simInterval = setInterval(() => {
+                    evaluateLogic();
+                    const currentHash = getStateHash();
+                    if (currentHash !== lastStateHash) {
+                        lastStateHash = currentHash;
+                        render();
+                    }
+                }, 100);
+                render();
+            } else {
+                if (simInterval) clearInterval(simInterval);
+                simInterval = null;
+                render();
+            }
+        }
+
+        function getStateHash() {
+            return JSON.stringify({
+                running: state.running,
+                inputs: state.inputs.map(i => ({ id: i.id, state: i.state })),
+                outputs: state.outputs.map(o => ({ id: o.id, state: o.state })),
+                memory: state.memory.map(m => ({ id: m.id, state: m.state }))
+            });
+        }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // LOGIC EVALUATION
+        // ═══════════════════════════════════════════════════════════════════
+        function evaluateLogic() {
+            const now = Date.now();
+            
+            state.networks.forEach(net => {
+                // Her network'teki her branch'i değerlendir
+                net.branches.forEach(branch => {
+                    let result = true;
+                    let outputAddress = null;
+                    let outputType = null;
+
+                    branch.elements.forEach(element => {
+                        // Ana eleman + paralel elemanların OR'u (eleman bazlı paralel)
+                        let elementResult = evalElement(element, result, now);
+                        
+                        if (element.parallels && element.parallels.length > 0) {
+                            element.parallels.forEach(parallel => {
+                                elementResult = elementResult || evalElement(parallel, result, now);
+                            });
+                        }
+
+                        // Kontaklar, Timer'lar, Counter'lar için AND mantığı
+                        if (element.type.startsWith('contact-') || 
+                            element.type.startsWith('cmp-') ||
+                            element.type.startsWith('t') ||
+                            element.type.startsWith('ct')) {
+                            result = result && elementResult;
+                        }
+                        
+                        // Output elemanları
+                        if (['coil', 'set', 'reset', 'coil-inv'].includes(element.type)) {
+                            outputAddress = element.address;
+                            outputType = element.type;
+                        }
+                    });
+
+                    // Output güncelle
+                    if (outputAddress) {
+                        if (outputType === 'coil') {
+                            setState(outputAddress, result);
+                        } else if (outputType === 'coil-inv') {
+                            setState(outputAddress, !result);
+                        } else if (outputType === 'set' && result) {
+                            setState(outputAddress, true);
+                        } else if (outputType === 'reset' && result) {
+                            setState(outputAddress, false);
+                        }
+                    }
+                });
+            });
+        }
+
+        function evalElement(el, inputState, now) {
+            // Contacts
+            if (el.type === 'contact-no') return getState(el.address);
+            if (el.type === 'contact-nc') return !getState(el.address);
+            
+            // Compare
+            if (el.type.startsWith('cmp-')) {
+                const v1 = parseFloat(el.params?.IN1) || 0;
+                const v2 = parseFloat(el.params?.IN2) || 0;
+                if (el.type === 'cmp-eq') return v1 === v2;
+                if (el.type === 'cmp-gt') return v1 > v2;
+                if (el.type === 'cmp-lt') return v1 < v2;
+            }
+            
+            // Timers (Siemens %DB adresleme desteği)
+            if (el.type === 'ton') {
+                const timerName = el.params?.T || 'T1';
+                const PT = parseFloat(el.params?.PT) || 1000;
+                
+                if (!state.timers[timerName]) {
+                    state.timers[timerName] = { ET: 0, Q: false, lastEdge: false, startTime: null };
+                }
+                
+                const timer = state.timers[timerName];
+                
+                if (inputState && !timer.lastEdge) {
+                    timer.startTime = now;
+                    timer.ET = 0;
+                    timer.Q = false;
+                } else if (inputState && timer.lastEdge) {
+                    timer.ET = now - timer.startTime;
+                    if (timer.ET >= PT) {
+                        timer.Q = true;
+                        timer.ET = PT;
+                    }
+                } else {
+                    timer.ET = 0;
+                    timer.Q = false;
+                    timer.startTime = null;
+                }
+                
+                timer.lastEdge = inputState;
+                return timer.Q;
+            }
+            
+            if (el.type === 'tof') {
+                const timerName = el.params?.T || 'T2';
+                const PT = parseFloat(el.params?.PT) || 1000;
+                
+                if (!state.timers[timerName]) {
+                    state.timers[timerName] = { ET: 0, Q: false, lastEdge: false, startTime: null };
+                }
+                
+                const timer = state.timers[timerName];
+                
+                if (!inputState && timer.lastEdge) {
+                    timer.startTime = now;
+                    timer.ET = 0;
+                    timer.Q = true;
+                } else if (!inputState && !timer.lastEdge && timer.startTime) {
+                    timer.ET = now - timer.startTime;
+                    if (timer.ET >= PT) {
+                        timer.Q = false;
+                        timer.ET = PT;
+                        timer.startTime = null;
+                    }
+                } else if (inputState) {
+                    timer.Q = true;
+                    timer.ET = 0;
+                    timer.startTime = null;
+                }
+                
+                timer.lastEdge = inputState;
+                return timer.Q;
+            }
+            
+            if (el.type === 'tp') {
+                const timerName = el.params?.T || 'T3';
+                const PT = parseFloat(el.params?.PT) || 1000;
+                
+                if (!state.timers[timerName]) {
+                    state.timers[timerName] = { ET: 0, Q: false, lastEdge: false, startTime: null };
+                }
+                
+                const timer = state.timers[timerName];
+                
+                if (inputState && !timer.lastEdge) {
+                    timer.startTime = now;
+                    timer.ET = 0;
+                    timer.Q = true;
+                } else if (timer.startTime) {
+                    timer.ET = now - timer.startTime;
+                    if (timer.ET >= PT) {
+                        timer.Q = false;
+                        timer.ET = PT;
+                        timer.startTime = null;
+                    }
+                }
+                
+                timer.lastEdge = inputState;
+                return timer.Q;
+            }
+            
+            // Counters (Siemens %DB adresleme desteği)
+            if (el.type === 'ctu') {
+                const counterName = el.params?.C || 'C1';
+                const PV = parseInt(el.params?.PV) || 10;
+                
+                if (!state.counters[counterName]) {
+                    state.counters[counterName] = { CV: 0, Q: false, lastCU: false };
+                }
+                
+                const counter = state.counters[counterName];
+                
+                if (inputState && !counter.lastCU) {
+                    counter.CV++;
+                    if (counter.CV >= PV) {
+                        counter.Q = true;
+                    }
+                }
+                
+                counter.lastCU = inputState;
+                return counter.Q;
+            }
+            
+            if (el.type === 'ctd') {
+                const counterName = el.params?.C || 'C2';
+                const PV = parseInt(el.params?.PV) || 10;
+                
+                if (!state.counters[counterName]) {
+                    state.counters[counterName] = { CV: PV, Q: false, lastCD: false };
+                }
+                
+                const counter = state.counters[counterName];
+                
+                if (inputState && !counter.lastCD) {
+                    counter.CV--;
+                    if (counter.CV <= 0) {
+                        counter.Q = true;
+                        counter.CV = 0;
+                    }
+                }
+                
+                counter.lastCD = inputState;
+                return counter.Q;
+            }
+            
+            // Scaling Functions
+            if (el.type === 'norm_x') {
+                // NORM_X: Normalize (MIN-MAX) → (0.0-1.0)
+                const value = parseFloat(el.params?.VALUE) || 0;
+                const min = parseFloat(el.params?.MIN) || 0;
+                const max = parseFloat(el.params?.MAX) || 27648;
+                const outAddr = el.params?.OUT;
+                
+                if (inputState) {
+                    let normalized = 0.0;
+                    if (max !== min) {
+                        normalized = (value - min) / (max - min);
+                        normalized = Math.max(0.0, Math.min(1.0, normalized)); // Clamp 0-1
+                    }
+                    
+                    // Store normalized value in memory
+                    if (outAddr) {
+                        setState(outAddr, normalized);
+                    }
+                }
+                return inputState;
+            }
+            
+            if (el.type === 'scale_x') {
+                // SCALE_X: Scale (0.0-1.0) → (MIN-MAX)
+                const value = parseFloat(el.params?.VALUE) || 0;
+                const min = parseFloat(el.params?.MIN) || 0;
+                const max = parseFloat(el.params?.MAX) || 100;
+                const outAddr = el.params?.OUT;
+                
+                if (inputState) {
+                    const clamped = Math.max(0.0, Math.min(1.0, value)); // Clamp 0-1
+                    const scaled = min + (clamped * (max - min));
+                    
+                    // Store scaled value in memory
+                    if (outAddr) {
+                        setState(outAddr, scaled);
+                    }
+                }
+                return inputState;
+            }
+            
+            return false;
+        }
+
+        function getState(addr) {
+            if (!addr) return false;
+            const io = [...state.inputs, ...state.outputs, ...state.memory].find(x => x.id === addr);
+            return io ? io.state : false;
+        }
+
+        function setState(addr, val) {
+            const io = [...state.outputs, ...state.memory].find(x => x.id === addr);
+            if (io) io.state = val;
+        }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // NETWORK MANAGEMENT
+        // ═══════════════════════════════════════════════════════════════════
+        function addNetwork() {
+            state.networks.push({ 
+                id: Date.now(), 
+                branches: [{ id: Date.now(), elements: [] }]
+            });
+            render();
+        }
+        
+        function addNetworkBranch(netId) {
+            const net = state.networks.find(n => n.id === netId);
+            if (net) {
+                state.pendingBranch = { netId, branchIdx: net.branches.length };
+                alert('Şimdi "Elemanlar" sekmesinden yeni dal için eleman seçin');
+                setTab('elements');
+            }
+        }
+        
+        function deleteNetworkBranch(netId, branchIdx) {
+            const net = state.networks.find(n => n.id === netId);
+            if (net && net.branches.length > 1) {
+                if (confirm('Bu paralel dalı silmek istediğinizden emin misiniz?')) {
+                    net.branches.splice(branchIdx, 1);
+                    render();
+                }
+            } else {
+                alert('Network\'te en az bir dal olmalı!');
+            }
+        }
+
+        function deleteNetwork(id) {
+            if (state.networks.length === 1) {
+                alert('En az bir network olmalı!');
+                return;
+            }
+            if (confirm('Bu network\'ü silmek istediğinizden emin misiniz?')) {
+                state.networks = state.networks.filter(n => n.id !== id);
+                render();
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // ELEMENT MANAGEMENT
+        // ═══════════════════════════════════════════════════════════════════
+        function toggleCat(cat) {
+            const idx = state.openCats.indexOf(cat);
+            if (idx > -1) state.openCats.splice(idx, 1);
+            else state.openCats.push(cat);
+            render();
+        }
+
+        function addElem(elem) {
+            const newElem = { ...elem, parallels: [] };
+            
+            // Network bazlı paralel dal
+            if (state.pendingBranch) {
+                const { netId, branchIdx } = state.pendingBranch;
+                const net = state.networks.find(n => n.id === netId);
+                if (net) {
+                    if (!net.branches[branchIdx]) {
+                        net.branches.push({ id: Date.now(), elements: [newElem] });
+                    } else {
+                        net.branches[branchIdx].elements.push(newElem);
+                    }
+                }
+                state.pendingBranch = null;
+                setTab('editor');
+                return;
+            }
+            
+            // Eleman bazlı paralel
+            if (state.pendingParallel) {
+                const { netId, branchIdx, elemIdx } = state.pendingParallel;
+                const net = state.networks.find(n => n.id === netId);
+                if (net && net.branches[branchIdx] && net.branches[branchIdx].elements[elemIdx]) {
+                    if (!net.branches[branchIdx].elements[elemIdx].parallels) {
+                        net.branches[branchIdx].elements[elemIdx].parallels = [];
+                    }
+                    net.branches[branchIdx].elements[elemIdx].parallels.push({ ...elem });
+                }
+                state.pendingParallel = null;
+                setTab('editor');
+                return;
+            }
+            
+            // Normal eleman ekleme
+            if (state.networks.length === 0) addNetwork();
+            const lastNet = state.networks[state.networks.length - 1];
+            if (lastNet.branches.length === 0) {
+                lastNet.branches.push({ id: Date.now(), elements: [] });
+            }
+            lastNet.branches[0].elements.push(newElem);
+            
+            setTab('editor');
+        }
+
+        function addParallelToElement(netId, branchIdx, elemIdx) {
+            state.elementMenu = null;
+            state.pendingParallel = { netId, branchIdx, elemIdx };
+            alert('Şimdi "Elemanlar" sekmesinden paralel eleman seçin');
+            setTab('elements');
+        }
+
+        function handleElementClick(event, netId, branchIdx, elemIdx, parallelIdx) {
+            event.stopPropagation();
+            if (state.elementMenu && 
+                state.elementMenu.netId === netId &&
+                state.elementMenu.branchIdx === branchIdx &&
+                state.elementMenu.elemIdx === elemIdx &&
+                state.elementMenu.parallelIdx === parallelIdx) {
+                closeElementMenu();
+            } else {
+                editElement(netId, branchIdx, elemIdx, parallelIdx);
+            }
+        }
+
+        function editElement(netId, branchIdx, elemIdx, parallelIdx) {
+            state.editModal = { netId, branchIdx, elemIdx, parallelIdx };
+            render();
+        }
+
+        function deleteElement(netId, branchIdx, elemIdx, parallelIdx) {
+            const net = state.networks.find(n => n.id === netId);
+            if (!net || !net.branches[branchIdx]) return;
+            
+            const branch = net.branches[branchIdx];
+            
+            if (parallelIdx === -1) {
+                branch.elements.splice(elemIdx, 1);
+            } else {
+                branch.elements[elemIdx].parallels.splice(parallelIdx, 1);
+            }
+            
+            closeElementMenu();
+            render();
+        }
+
+        function closeElementMenu() {
+            state.elementMenu = null;
+            render();
+        }
+
+        function closeModal() {
+            state.editModal = null;
+            render();
+        }
+
+        function saveEdit() {
+            const { netId, branchIdx, elemIdx, parallelIdx } = state.editModal;
+            const net = state.networks.find(n => n.id === netId);
+            if (!net || !net.branches[branchIdx]) return;
+            
+            const branch = net.branches[branchIdx];
+            const element = parallelIdx === -1 ? 
+                branch.elements[elemIdx] : 
+                branch.elements[elemIdx].parallels[parallelIdx];
+            
+            const addrInput = document.getElementById('edit-address');
+            if (addrInput) element.address = addrInput.value;
+            
+            if (element.params) {
+                for (const k of Object.keys(element.params)) {
+                    const inp = document.getElementById(`edit-${k}`);
+                    if (inp) element.params[k] = inp.value;
+                }
+            }
+            
+            closeModal();
+        }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // I/O MANAGEMENT
+        // ═══════════════════════════════════════════════════════════════════
+        function toggleInput(idx) {
+            state.inputs[idx].state = !state.inputs[idx].state;
+            if (state.running) evaluateLogic();
+            render();
+        }
+        
+        function resetCounter(counterName) {
+            if (state.counters[counterName]) {
+                state.counters[counterName].CV = 0;
+                state.counters[counterName].Q = false;
+                state.counters[counterName].lastCU = false;
+                state.counters[counterName].lastCD = false;
+                render();
+            }
+        }
+
+        function addNewIO() {
+            const type = document.getElementById('io-type').value;
+            const name = document.getElementById('io-name').value.trim();
+            const addr = document.getElementById('io-address').value.trim();
+            
+            if (!name || !addr) {
+                alert('İsim ve adres gerekli!');
+                return;
+            }
+            
+            const prefix = type === 'input' ? 'I' : type === 'output' ? 'Q' : 'M';
+            if (!addr.startsWith(prefix)) {
+                alert(`Adres ${prefix} ile başlamalı!`);
+                return;
+            }
+            
+            const list = type === 'input' ? state.inputs : type === 'output' ? state.outputs : state.memory;
+            if (list.some(x => x.id === addr)) {
+                alert('Bu adres zaten kullanılıyor!');
+                return;
+            }
+            
+            list.push({ id: addr, name, state: false });
+            document.getElementById('io-name').value = '';
+            document.getElementById('io-address').value = '';
+            render();
+        }
+
+        function deleteIO(type, idx) {
+            if (confirm('Bu I/O\'yu silmek istediğinizden emin misiniz?')) {
+                const list = type === 'input' ? state.inputs : type === 'output' ? state.outputs : state.memory;
+                list.splice(idx, 1);
+                render();
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // FILE OPERATIONS
+        // ═══════════════════════════════════════════════════════════════════
+        function saveProgram() {
+            const data = JSON.stringify(state, null, 2);
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 's7-program.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function uploadPLC() {
+            alert('Program PLC\'ye yüklendi! (Simülasyon)');
+        }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // TOUCH EVENTS
+        // ═══════════════════════════════════════════════════════════════════
+        let touchTimer = null;
+        let touchStartPos = { x: 0, y: 0 };
+        
+        function setupTouchEvents() {
+            document.addEventListener('touchstart', function(e) {
+                const elem = e.target.closest('.ladder-elem');
+                if (!elem) return;
+                
+                touchStartPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                
+                touchTimer = setTimeout(() => {
+                    const netId = parseInt(elem.getAttribute('data-net-id'));
+                    const branchIdx = parseInt(elem.getAttribute('data-branch-idx'));
+                    const elemIdx = parseInt(elem.getAttribute('data-elem-idx'));
+                    const parallelIdx = parseInt(elem.getAttribute('data-parallel-idx'));
+                    
+                    e.preventDefault();
+                    
+                    state.elementMenu = { netId, branchIdx, elemIdx, parallelIdx };
+                    render();
+                    
+                    if (navigator.vibrate) navigator.vibrate(50);
+                }, 500);
+            }, { passive: false });
+            
+            document.addEventListener('touchmove', function(e) {
+                if (touchTimer) {
+                    const moveThreshold = 10;
+                    const deltaX = Math.abs(e.touches[0].clientX - touchStartPos.x);
+                    const deltaY = Math.abs(e.touches[0].clientY - touchStartPos.y);
+                    
+                    if (deltaX > moveThreshold || deltaY > moveThreshold) {
+                        clearTimeout(touchTimer);
+                        touchTimer = null;
+                    }
+                }
+            });
+            
+            document.addEventListener('touchend', function(e) {
+                if (touchTimer) {
+                    clearTimeout(touchTimer);
+                    touchTimer = null;
+                }
+            });
+        }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // INITIALIZE
+        // ═══════════════════════════════════════════════════════════════════
+        try {
+            render();
+            setupTouchEvents();
+            
+            document.addEventListener('click', function(e) {
+                if (state.elementMenu && !e.target.closest('.ladder-elem')) {
+                    closeElementMenu();
+                }
+            });
+            
+            console.log('%c✅ PLC Editor Started', 'color: #4caf50; font-size: 14px; font-weight: bold;');
+            console.log('%c⚠️ COPYRIGHT PROTECTED', 'color: red; font-size: 12px;');
+            console.log('%c© 2025 PLC Ladder Editor Pro - All Rights Reserved', 'color: #ff5722; font-size: 10px;');
+        } catch(error) {
+            console.error('BAŞLATMA HATASI:', error);
+            document.body.innerHTML = `
+                <div style="padding: 2rem; background: #f44336; color: white; font-family: monospace;">
+                    <h1>⚠️ HATA!</h1>
+                    <h2>${error.message}</h2>
+                    <pre style="background: #fff; color: #000; padding: 1rem; overflow: auto;">${error.stack}</pre>
+                </div>
+            `;
+        }
+        
+        // PWA Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('service-worker.js')
+                    .then(reg => console.log('%c✅ PWA Ready', 'color: #4caf50'))
+                    .catch(err => console.log('SW failed'));
+            });
+        }
+    </script>
+</body>
+</html>
